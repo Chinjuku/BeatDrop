@@ -189,7 +189,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
         <button
           type="button"
           onClick={() => onVolumeChange(volume > 0 ? 0 : 80)}
-          className="text-xs"
+          className="inline-flex items-center justify-center w-10 h-10 -ml-2 -my-2 rounded-full"
           style={{ color: 'var(--song-muted)' }}
           aria-label={t('toggleMute')}
         >

@@ -5,7 +5,6 @@
   "round": "Round",
   "rankingsTitle": "Open the daily rankings",
   "rankings": "Rankings",
-  "categoryToggleTitle": "Switch mode: Thai / International / Thai & International",
   "progress": "Progress ({total} songs)",
   "clipRangeShort": "{min} → {max} seconds",
   "clipRangeFixed": "Clip range {min} → {max} seconds · same for everyone",
@@ -42,5 +41,6 @@
       "skipped": "Skipped",
       "pending": "Not played"
     }
-  }
+  },
+  "songs": "Songs"
 }
