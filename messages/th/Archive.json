@@ -46,5 +46,7 @@
   "monthLatest": "ล่าสุด (60 วัน)",
   "dayCount": "{count} วัน",
   "emptyMonth": "เดือนนี้ไม่มีโจทย์ย้อนหลังของระดับนี้",
-  "notPlayed": "ยังไม่ได้เล่น"
+  "notPlayed": "ยังไม่ได้เล่น",
+  "filters": "ตัวกรอง",
+  "monthLatestShort": "ล่าสุด"
 }

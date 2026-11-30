@@ -8,7 +8,7 @@
     "where": "Where are you playing?",
     "audioHost": "Same place",
     "audioHostHint": "Only the host's device plays the song",
-    "audioEveryone": "Apart",
+    "audioEveryone": "Different places",
     "audioEveryoneHint": "Every phone plays the song at the same moment",
     "songs": "Songs",
     "difficulty": "Difficulty",
@@ -31,7 +31,8 @@
     "secondsUnit": "seconds",
     "clipRange": "{min}–{max} seconds",
     "artistSelected": "Selected: {name}",
-    "artistEmpty": "No artists available — any artist will be used"
+    "artistEmpty": "No artists available — any artist will be used",
+    "options": "Game options"
   },
   "join": {
     "heading": "Join a room",
@@ -71,7 +72,13 @@
     "starting": "Starting…",
     "leave": "Leave room",
     "summary": "{mode} · {rounds} songs · {clip}s clips · {artist} · {where}",
-    "anyArtist": "Any artist"
+    "anyArtist": "Any artist",
+    "tapCopy": "Tap to copy",
+    "codeCopied": "Code copied",
+    "share": "Share invite",
+    "shareText": "Join my BeatDrop room: {code}",
+    "chipRounds": "{rounds, plural, one {# song} other {# songs}}",
+    "chipClip": "{clip}s clips"
   },
   "game": {
     "round": "Song {current} of {total}",
@@ -108,7 +115,9 @@
     "endedEarly": "Everyone else left, so the game ended early.",
     "inviteHint": "Friends can still join with this code. They'll play from the next game.",
     "settings": "Next game settings",
-    "settingsHint": "Changes apply when you press Play again."
+    "settingsHint": "Changes apply when you press Play again.",
+    "tie": "{names} tie for first!",
+    "nobody": "Nobody scored"
   },
   "mode": {
     "answer": "Everyone answers",

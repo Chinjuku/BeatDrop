@@ -1,7 +1,7 @@
 'use client';
 import React, { use, useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { BellRing, Check, ChevronDown, Copy, Crown, Loader2, LogOut, Play, SlidersHorizontal, Volume2, WifiOff, X } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
+import { BellRing, Check, ChevronDown, Crown, Loader2, LogOut, Play, SlidersHorizontal, Volume2, WifiOff, X } from 'lucide-react';
 import { useRouter } from '../../../../i18n/navigation';
 import { PageHero } from '../../../../components/PageHero';
 import { GuessAutocomplete } from '../../../../components/GuessAutocomplete';
@@ -24,6 +24,9 @@ import { CorrectToast } from '../../../../components/room/CorrectToast';
 import { CorrectBurst } from '../../../../components/room/CorrectBurst';
 import { playerColor, colorSlotOf } from '../../../../shared/roomColors';
 import { RoomSettingsFields } from '../../../../components/room/RoomSettingsFields';
+import { SettingsChips, useSettingsSummary } from '../../../../components/room/RoomSettingsSummary';
+import { InviteButtons, RoomCodeDisplay } from '../../../../components/room/InviteControls';
+import { displayRank, getRoomResult } from '../../../../shared/roomResult';
 import { ROOM_LIMITS, type RoomPlayerView, type RoomSettings, type RoomView } from '../../../../shared/roomTypes';
 
 const secondsUntil = (target: number | undefined, now: number) =>
@@ -78,7 +81,12 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
   return (
     <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 pb-10">
-      <PageHero title={t('title')} tagline={t('tagline')} gradient="from-cyan-200 via-teal-300 to-emerald-400" />
+      {/* During a round the screen is for the game: a slim header instead of the big title. */}
+      {inRound ? (
+        <RoomHeader title={t('title')} code={code} />
+      ) : (
+        <PageHero title={t('title')} tagline={t('tagline')} gradient="from-cyan-200 via-teal-300 to-emerald-400" />
+      )}
 
       {room.offline && (
         <p role="status" className="flex items-center gap-2 text-sm font-bold" style={{ color: '#fbbf24' }}>
@@ -133,6 +141,15 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
       {view && room.error && room.error !== 'network' && <ErrorText>{t(`errors.${room.error}`)}</ErrorText>}
     </div>
+  );
+}
+
+function RoomHeader({ title, code }: { title: string; code: string }) {
+  return (
+    <header className="flex w-full items-center justify-between gap-3 px-1">
+      <h1 className="text-base font-black tracking-tight" style={{ color: 'var(--song-text)' }}>{title}</h1>
+      <span className="font-mono text-xs font-bold tracking-[0.25em]" style={{ color: 'var(--song-muted)' }}>{code}</span>
+    </header>
   );
 }
 
@@ -218,7 +235,7 @@ function PlayerList({ players, showRound, pops }: { players: RoomPlayerView[]; s
             </span>
           )}
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: color }} aria-hidden="true" />
-          <span className="w-5 text-sm font-black tabular-nums" style={{ color: 'var(--song-muted)' }}>{idx + 1}</span>
+          <span className="w-5 text-sm font-black tabular-nums" style={{ color: 'var(--song-muted)' }}>{displayRank(players, p, idx)}</span>
           <span className="flex-1 min-w-0 truncate font-bold" style={{ color: 'var(--song-text)' }}>
             {p.name}
             {p.isMe && <span className="ml-1.5 text-xs font-bold" style={{ color: 'var(--song-muted)' }}>({t('lobby.you')})</span>}
@@ -239,54 +256,17 @@ function PlayerList({ players, showRound, pops }: { players: RoomPlayerView[]; s
   );
 }
 
-/** "Everyone answers · 10 songs · 5s clips · Any artist · Apart" for a set of room settings. */
-function useSettingsSummary() {
-  const t = useTranslations('Room');
-  return (s: RoomSettings) =>
-    t('lobby.summary', {
-      mode: t(`mode.${s.mode}`),
-      rounds: s.rounds,
-      clip: s.clipSeconds,
-      artist: s.artistName ?? t('lobby.anyArtist'),
-      where: s.audio === 'host' ? t('create.audioHost') : t('create.audioEveryone'),
-    });
-}
-
-function CopyLinkButton() {
-  const t = useTranslations('Room');
-  const [copied, setCopied] = useState(false);
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  };
-  return (
-    <SecondaryButton onClick={copyLink}>
-      <span className="flex items-center gap-2">
-        {copied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
-        <span aria-live="polite">{copied ? t('lobby.copied') : t('lobby.copyLink')}</span>
-      </span>
-    </SecondaryButton>
-  );
-}
-
 function Lobby({ view, busy, onStart, onLeave }: { view: RoomView; busy: boolean; onStart: () => void; onLeave: () => void }) {
   const t = useTranslations('Room');
-  const summarize = useSettingsSummary();
   const active = view.players.filter((p) => !p.left);
 
   return (
     <RoomCard className="flex flex-col gap-4">
       <div className="text-center">
-        <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--song-muted)' }}>{t('lobby.code')}</p>
-        <p className="text-4xl font-black tracking-[0.3em] mt-1" style={{ color: 'var(--song-accent-text)' }}>{view.code}</p>
-        <p className="text-xs mt-2" style={{ color: 'var(--song-muted)' }}>
-          {summarize(view.settings)}
-        </p>
-        <div className="mt-3 flex justify-center">
-          <CopyLinkButton />
+        <RoomCodeDisplay code={view.code} />
+        <SettingsChips settings={view.settings} />
+        <div className="mt-3">
+          <InviteButtons code={view.code} />
         </div>
       </div>
       <div>
@@ -366,9 +346,12 @@ function Round({
               {t('game.round', { current: view.roundIndex + 1, total: view.totalRounds })}
             </p>
             {view.phase === 'guessing' && (
-              <p className="text-sm font-black tabular-nums" style={{ color: remaining < 5000 ? '#f87171' : 'var(--song-accent-text)' }}>
-                {t('game.timeLeft', { seconds: Math.ceil(remaining / 1000) })}
-              </p>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--song-muted)' }}>{t('game.done', { done: doneCount, total: active.length })}</span>
+                <p className="text-sm font-black tabular-nums" style={{ color: remaining < 5000 ? '#f87171' : 'var(--song-accent-text)' }}>
+                  {t('game.timeLeft', { seconds: Math.ceil(remaining / 1000) })}
+                </p>
+              </div>
             )}
           </div>
 
@@ -460,9 +443,6 @@ function Round({
       <RoomCard>
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-sm font-extrabold" style={{ color: 'var(--song-text)' }}>{t('game.scoreboard')}</h2>
-          {view.phase === 'guessing' && (
-            <span className="text-xs font-bold tabular-nums" style={{ color: 'var(--song-muted)' }}>{t('game.done', { done: doneCount, total: active.length })}</span>
-          )}
         </div>
         <PlayerList players={view.players} showRound={view.phase === 'reveal'} pops={pops} />
         <div className="mt-3 flex justify-center">
@@ -557,18 +537,27 @@ function Finished({
   onLeave: () => void;
 }) {
   const t = useTranslations('Room');
+  const locale = useLocale();
   const summarize = useSettingsSummary();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<RoomSettings>(view.settings);
   const changed = JSON.stringify(draft) !== JSON.stringify(view.settings);
-  const winner = view.players.find((p) => !p.left) ?? view.players[0];
+  const result = getRoomResult(view.players);
+  const leaderNames = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(result.leaders.map((p) => p.name));
   return (
     <RoomCard className="flex flex-col gap-4">
       <div className="text-center">
         <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--song-muted)' }}>{t('finished.heading')}</p>
-        {winner && (
+        {result.kind !== 'none' && (
           <p className="text-2xl font-black mt-1 flex items-center justify-center gap-2" style={{ color: 'var(--song-text)' }}>
-            <Crown className="w-6 h-6" style={{ color: '#fbbf24' }} aria-hidden="true" /> {t('finished.winner', { name: winner.name })}
+            {result.kind !== 'nobody' && <Crown className="w-6 h-6 shrink-0" style={{ color: '#fbbf24' }} aria-hidden="true" />}
+            <span>
+              {result.kind === 'nobody'
+                ? t('finished.nobody')
+                : result.kind === 'tie'
+                  ? t('finished.tie', { names: leaderNames })
+                  : t('finished.winner', { name: leaderNames })}
+            </span>
           </p>
         )}
         {view.endedEarly && (
@@ -578,12 +567,11 @@ function Finished({
       <PlayerList players={view.players} />
 
       {/* Friends can still join between games: the code and link stay here, they play from the next game. */}
-      <div className="rounded-xl border p-3 text-center" style={{ borderColor: 'var(--song-border)', backgroundColor: 'var(--song-surface-soft)' }}>
-        <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--song-muted)' }}>{t('lobby.code')}</p>
-        <p className="text-2xl font-black tracking-[0.3em] mt-0.5" style={{ color: 'var(--song-accent-text)' }}>{view.code}</p>
-        <p className="text-xs mt-1" style={{ color: 'var(--song-muted)' }}>{t('finished.inviteHint')}</p>
-        <div className="mt-2 flex justify-center">
-          <CopyLinkButton />
+      <div className="rounded-xl border p-3" style={{ borderColor: 'var(--song-border)', backgroundColor: 'var(--song-surface-soft)' }}>
+        <RoomCodeDisplay code={view.code} size="md" />
+        <p className="mt-1 text-center text-xs" style={{ color: 'var(--song-muted)' }}>{t('finished.inviteHint')}</p>
+        <div className="mt-2">
+          <InviteButtons code={view.code} />
         </div>
       </div>
 

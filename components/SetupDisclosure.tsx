@@ -27,6 +27,8 @@ export function describeSetup(parts: {
 
 interface SetupDisclosureProps {
   summary: string;
+  /** Toggle label; defaults to "Round setup". */
+  label?: string;
   children: React.ReactNode;
   className?: string;
 }
@@ -36,7 +38,7 @@ interface SetupDisclosureProps {
  * play controls stay in the first screen. From 640px up the toggle is hidden and the
  * setup is always shown, exactly as before.
  */
-export const SetupDisclosure: React.FC<SetupDisclosureProps> = ({ summary, children, className }) => {
+export const SetupDisclosure: React.FC<SetupDisclosureProps> = ({ summary, label, children, className }) => {
   const t = useTranslations('Setup');
   const [open, setOpen] = useState(false);
   const bodyId = useId();
@@ -51,7 +53,7 @@ export const SetupDisclosure: React.FC<SetupDisclosureProps> = ({ summary, child
         onClick={() => setOpen((value) => !value)}
       >
         <SlidersHorizontal className="w-4 h-4 shrink-0" style={{ color: 'var(--song-accent-text)' }} aria-hidden="true" />
-        <span className="font-bold shrink-0">{t('roundSetup')}</span>
+        <span className="font-bold shrink-0">{label ?? t('roundSetup')}</span>
         <span className="setup-disclosure-summary">{summary}</span>
         <ChevronDown className="setup-disclosure-chevron w-4 h-4 shrink-0" aria-hidden="true" />
       </button>
