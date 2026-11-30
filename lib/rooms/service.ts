@@ -258,7 +258,12 @@ export async function handleJoinRoom(req: ApiRequest, res: ApiResponse): Promise
   sendView(res, outcome.room, playerId, { playerToken: signPlayer(code, playerId) });
 }
 
-/** POST /api/rooms/[code]/start — host only; also restarts a finished game with new songs. */
+/**
+ * POST /api/rooms/[code]/start — host only; also restarts a finished game with new songs.
+ * Optional body `{ settings }`: the host's settings for this game (artist, clip length, rounds,
+ * ...). They are validated like at creation, and replace the room's settings only together with
+ * the new songs, so a failed start (e.g. no songs match) leaves the room unchanged.
+ */
 export async function handleStartRoom(req: ApiRequest, res: ApiResponse): Promise<void> {
   const store = requireStore(res);
   if (!store) return;
@@ -272,9 +277,23 @@ export async function handleStartRoom(req: ApiRequest, res: ApiResponse): Promis
     res.status(404).json({ code: -404, message: 'Room not found' });
     return;
   }
+  // Cheap host and phase checks first: nobody else should trigger a catalog lookup, least of
+  // all for an artist name they chose. Both are checked again under the lock below.
+  if (current.hostId !== playerId) {
+    res.status(403).json({ code: -403, message: 'Only the host can start' });
+    return;
+  }
+  const phaseNow = locate(current, Date.now()).phase;
+  if (phaseNow !== 'lobby' && phaseNow !== 'finished') {
+    res.status(409).json({ code: -409, message: 'The game is already running' });
+    return;
+  }
+  const rawSettings = (req.body as { settings?: unknown } | null | undefined)?.settings;
+  const settings = rawSettings === undefined ? current.settings : parseRoomSettings(rawSettings);
+
   // Pick songs outside the locked update; the catalog lookup is the slow part.
-  if (current.settings.artistName) await loadArtistSongsFromCloud(current.settings.artistName);
-  const songs = pickRoomSongs(current.settings, current.settings.rounds);
+  if (settings.artistName) await loadArtistSongsFromCloud(settings.artistName);
+  const songs = pickRoomSongs(settings, settings.rounds);
   if (songs.length === 0) {
     res.status(404).json({ code: -404, message: 'No songs match these room settings' });
     return;
@@ -291,6 +310,7 @@ export async function handleStartRoom(req: ApiRequest, res: ApiResponse): Promis
       failure = { status: 409, message: 'The game is already running' };
       return false;
     }
+    room.settings = settings;
     room.status = 'playing';
     room.startedAt = Date.now();
     room.rounds = songs.map(toRound);

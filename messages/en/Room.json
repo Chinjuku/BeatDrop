@@ -105,7 +105,10 @@
     "winner": "{name} wins!",
     "playAgain": "Play again",
     "waitRematch": "Waiting for the host to start another game…",
-    "endedEarly": "Everyone else left, so the game ended early."
+    "endedEarly": "Everyone else left, so the game ended early.",
+    "inviteHint": "Friends can still join with this code. They'll play from the next game.",
+    "settings": "Next game settings",
+    "settingsHint": "Changes apply when you press Play again."
   },
   "mode": {
     "answer": "Everyone answers",

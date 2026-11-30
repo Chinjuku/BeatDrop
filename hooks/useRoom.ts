@@ -207,7 +207,11 @@ export function useRoom(code: string) {
     [code, runAction]
   );
 
-  const start = useCallback(() => runAction('/start'), [runAction]);
+  /** Host: start the game; between games `settings` replaces the room's settings for the next one. */
+  const start = useCallback(
+    (settings?: RoomSettings) => runAction('/start', settings ? { settings } : undefined),
+    [runAction]
+  );
 
   const answer = useCallback(
     async (song: SongSuggestion) => {
