@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { CalendarDays, Check, Loader2, Play, RotateCcw, Share2 } from 'lucide-react';
 import { useRouter } from '../../../../i18n/navigation';
 import { PageHero } from '../../../../components/PageHero';
+import { ChipRow } from '../../../../components/ChipRow';
 import { SpinningAlbumArt } from '../../../../components/SpinningAlbumArt';
 import { BackButton } from '../../../../components/BackButton';
 import { AudioPlayer } from '../../../../components/AudioPlayer';
@@ -64,47 +65,6 @@ function monthLabel(month: string, locale: string): string {
 }
 
 const LATEST = 'latest';
-
-/** Compact single-choice chip row; scrolls sideways on narrow screens instead of wrapping. */
-function ChipRow<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: Array<{ value: T; label: string }>;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div className="min-w-0">
-      <p className="text-[11px] font-black uppercase tracking-wider mb-1.5" style={{ color: 'var(--song-muted)' }}>{label}</p>
-      <div role="radiogroup" aria-label={label} className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {options.map((o) => {
-          const active = o.value === value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              role="radio"
-              aria-checked={active}
-              onClick={() => onChange(o.value)}
-              className="shrink-0 min-h-10 whitespace-nowrap rounded-full border px-3.5 text-sm font-bold transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--song-accent)]"
-              style={
-                active
-                  ? { backgroundColor: 'var(--song-accent)', borderColor: 'var(--song-accent)', color: 'var(--song-accent-on)' }
-                  : { backgroundColor: 'var(--song-surface-soft)', borderColor: 'var(--song-border)', color: 'var(--song-text)' }
-              }
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
 
 export default function DailyArchivePage() {
   const t = useTranslations('Archive');

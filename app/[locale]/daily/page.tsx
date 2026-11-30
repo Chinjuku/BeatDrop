@@ -3,7 +3,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '../../../i18n/navigation';
 import { useGame } from '../../../context/GameContext';
-import { PageHero, HeroPill, HeroPillButton, HeroPillDivider } from '../../../components/PageHero';
+import { PageHero, HeroPill } from '../../../components/PageHero';
+import { ChipRow } from '../../../components/ChipRow';
 import { AudioPlayer } from '../../../components/AudioPlayer';
 import { GuessAutocomplete } from '../../../components/GuessAutocomplete';
 import { DailyFinishedCard, DailyResultDots } from '../../../components/daily/DailyResults';
@@ -19,7 +20,7 @@ import {
   History,
 } from 'lucide-react';
 import { StatusMark } from '../../../components/StatusMark';
-import { DAILY_TIME_STAGES, DIFFICULTY_PRESETS, DifficultyLevel } from '../../../types';
+import { CategoryType, DAILY_TIME_STAGES, DIFFICULTY_PRESETS, DifficultyLevel } from '../../../types';
 import { buildShareGrid, difficultyName, shareLink, shareOrCopy } from '../../../lib/shareUtils';
 import { getPreference } from '../../../lib/preferenceStorage';
 
@@ -121,8 +122,10 @@ const DailyChallengePage: React.FC = () => {
     dailyResults.every((r) => r !== 'pending') &&
     (!outcome || dailyIndex >= 5);
 
+  const catLabel =
+    config.category === 'thai' ? tc('category.thai') : config.category === 'international' ? tc('category.international') : tc('category.mixed');
+
   const handleShareDailyResult = async () => {
-    const catLabel = config.category === 'thai' ? tc('category.thai') : config.category === 'international' ? tc('category.international') : tc('category.mixed');
     const shareText = [
       dailyInfo?.dateKey ? tshare('result.dailyHeader', { date: dailyInfo.dateKey }) : 'BeatDrop Daily',
       tshare('result.modeLine', { category: catLabel, difficulty: difficultyName(config.difficulty) }),
@@ -158,48 +161,35 @@ const DailyChallengePage: React.FC = () => {
             <span style={{ color: 'var(--song-muted)' }}>{t('score')}</span>
             <strong className="font-mono text-amber-400">{t('points', { points: dailyScore })}</strong>
           </HeroPill>
-
-          <HeroPill color="var(--song-muted)">
-            <span>{t('round')} <strong className="text-white">{Math.min(dailyIndex + 1, dailyInfo?.totalRounds || 5)}/{dailyInfo?.totalRounds || 5}</strong></span>
-            <HeroPillDivider />
-            <span className="text-emerald-400">✓ {dailyCorrectCount}</span>
-            <HeroPillDivider />
-            <span className="text-amber-400">✕ {dailySkipCount}</span>
-          </HeroPill>
-
-          <HeroPillButton
-            onClick={() => setLeaderboardOpen(true)}
-            background="color-mix(in srgb, #f59e0b 16%, var(--song-surface))"
-            borderColor="rgba(245, 158, 11, 0.4)"
-            color="#fbbf24"
-            title={t('rankingsTitle')}
-          >
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
-            <span>{t('rankings')}</span>
-          </HeroPillButton>
-
-          <HeroPillButton onClick={() => navigate('/daily/archive')} title={ta('openTitle')}>
-            <History className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{ta('open')}</span>
-          </HeroPillButton>
-
-          <HeroPillButton
-            onClick={() => {
-              const nextCat = config.category === 'thai' ? 'international' : config.category === 'international' ? 'all' : 'thai';
-              handleConfigChange({ ...config, category: nextCat }, true);
-            }}
-            color="var(--song-accent-text)"
-            title={t('categoryToggleTitle')}
-          >
-            <span>
-              {config.category === 'thai'
-                ? tc('category.thai')
-                : config.category === 'international'
-                  ? tc('category.international')
-                  : tc('category.mixed')}
-            </span>
-          </HeroPillButton>
       </PageHero>
+
+      {/* Primary actions: real 44px buttons, not hero badges. */}
+      <div className="w-full max-w-xl grid grid-cols-2 gap-2 mb-3">
+        <button
+          type="button"
+          onClick={() => setLeaderboardOpen(true)}
+          title={t('rankingsTitle')}
+          className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border px-3 text-sm font-bold transition hover:brightness-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--song-accent)]"
+          style={{
+            backgroundColor: 'color-mix(in srgb, #f59e0b 16%, var(--song-surface))',
+            borderColor: 'rgba(245, 158, 11, 0.4)',
+            color: '#fbbf24',
+          }}
+        >
+          <Trophy className="w-4 h-4" aria-hidden="true" />
+          <span>{t('rankings')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => navigate('/daily/archive')}
+          title={ta('openTitle')}
+          className="min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border px-3 text-sm font-bold transition hover:brightness-110 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--song-accent)]"
+          style={{ backgroundColor: 'var(--song-surface)', borderColor: 'var(--song-border)', color: 'var(--song-text)' }}
+        >
+          <History className="w-4 h-4" aria-hidden="true" />
+          <span>{ta('open')}</span>
+        </button>
+      </div>
 
       {/* 2. Controls Card: 5-Song Progress + Difficulty + Time Range */}
       <div
@@ -221,8 +211,24 @@ const DailyChallengePage: React.FC = () => {
 
         <div className="w-full h-px opacity-30 my-0.5" style={{ backgroundColor: 'var(--song-border)' }} />
 
-        <SetupDisclosure summary={describeSetup({ difficulty: config.difficulty, extras: [t('clipRangeShort', { min: DAILY_TIME_STAGES[0], max: DAILY_TIME_STAGES[DAILY_TIME_STAGES.length - 1] })] })}>
+        <SetupDisclosure summary={describeSetup({ difficulty: config.difficulty, extras: [catLabel, t('clipRangeShort', { min: DAILY_TIME_STAGES[0], max: DAILY_TIME_STAGES[DAILY_TIME_STAGES.length - 1] })] })}>
         <div className="w-full flex flex-col items-center gap-2.5">
+        {/* Songs: the category used to be a hero badge that cycled on tap; it is a setup choice. */}
+        <div className="w-full">
+          <ChipRow<CategoryType>
+            label={t('songs')}
+            value={config.category}
+            options={[
+              { value: 'all', label: tc('category.mixed') },
+              { value: 'thai', label: tc('category.thai') },
+              { value: 'international', label: tc('category.international') },
+            ]}
+            onChange={(category) => handleConfigChange({ ...config, category }, true)}
+          />
+        </div>
+
+        <div className="w-full h-px opacity-30 my-0.5" style={{ backgroundColor: 'var(--song-border)' }} />
+
         {/* Row 2: Difficulty Tabs */}
         <div className="songspot-difficulty-tabs w-full justify-center">
           {(['easy', 'medium', 'hard', 'expert', 'impossible'] as DifficultyLevel[]).map(

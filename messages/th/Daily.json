@@ -5,7 +5,6 @@
   "round": "รอบ",
   "rankingsTitle": "เปิดตารางอันดับผู้เล่นประจำวัน",
   "rankings": "อันดับ",
-  "categoryToggleTitle": "กดเพื่อสลับโหมด: เพลงไทย / เพลงสากล / รวมไทย & สากล",
   "progress": "ความคืบหน้า ({total} เพลง)",
   "clipRangeShort": "{min} → {max} วินาที",
   "clipRangeFixed": "ช่วงเวลาคลิป {min} → {max} วินาที · เท่ากันทุกคน",
@@ -42,5 +41,6 @@
       "skipped": "ข้าม",
       "pending": "ยังไม่เล่น"
     }
-  }
+  },
+  "songs": "เพลง"
 }
