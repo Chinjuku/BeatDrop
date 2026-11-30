@@ -9,25 +9,13 @@ import {
   FieldLabel,
   PrimaryButton,
   RoomCard,
-  Segmented,
   textInputClass,
   textInputStyle,
 } from '../../../components/room/RoomControls';
 import { RoomCodeInput } from '../../../components/room/RoomCodeInput';
-import { ClipLengthPicker } from '../../../components/room/ClipLengthPicker';
-import { RoomArtistPicker } from '../../../components/room/RoomArtistPicker';
+import { RoomSettingsFields } from '../../../components/room/RoomSettingsFields';
 import { errorKeyFor, saveRoomCredentials, type RoomErrorKey } from '../../../hooks/useRoom';
-import { DEFAULT_ROOM_SETTINGS, ROOM_LIMITS, type RoomAudio, type RoomMode, type RoomSettings } from '../../../shared/roomTypes';
-import type { CategoryType, DifficultyLevel } from '../../../shared/types';
-
-const DIFFICULTIES: DifficultyLevel[] = ['easy', 'medium', 'hard', 'expert', 'impossible'];
-const DIFFICULTY_LABEL: Record<DifficultyLevel, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-  expert: 'Expert',
-  impossible: 'Impossible',
-};
+import { DEFAULT_ROOM_SETTINGS, ROOM_LIMITS, type RoomSettings } from '../../../shared/roomTypes';
 
 export default function RoomHomePage() {
   const t = useTranslations('Room');
@@ -39,9 +27,6 @@ export default function RoomHomePage() {
   const [busy, setBusy] = useState<'create' | 'join' | null>(null);
   const [createError, setCreateError] = useState<RoomErrorKey | null>(null);
   const [joinError, setJoinError] = useState<RoomErrorKey | 'code' | null>(null);
-
-  const update = <K extends keyof RoomSettings>(key: K, value: RoomSettings[K]) =>
-    setSettings((s) => ({ ...s, [key]: value }));
 
   const createRoom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,18 +80,6 @@ export default function RoomHomePage() {
       setBusy(null);
     }
   };
-
-  const audioOptions: Array<{ value: RoomAudio; label: string; hint: string }> = [
-    { value: 'host', label: t('create.audioHost'), hint: t('create.audioHostHint') },
-    { value: 'everyone', label: t('create.audioEveryone'), hint: t('create.audioEveryoneHint') },
-  ];
-  const modeOptions: Array<{ value: RoomMode; label: string; hint: string }> = [
-    { value: 'answer', label: t('create.modeAnswer'), hint: t('create.modeAnswerHint') },
-    { value: 'buzzer', label: t('create.modeBuzzer'), hint: t('create.modeBuzzerHint') },
-  ];
-  const categoryOptions: Array<{ value: CategoryType; label: string }> = (['all', 'thai', 'international'] as const).map(
-    (c) => ({ value: c, label: t(`categories.${c}`) })
-  );
 
   return (
     <div className="w-full max-w-xl mx-auto flex flex-col items-center gap-4 pb-10">
@@ -170,25 +143,7 @@ export default function RoomHomePage() {
               style={textInputStyle}
             />
           </div>
-          <Segmented label={t('create.mode')} value={settings.mode} options={modeOptions} onChange={(v) => update('mode', v)} />
-          <Segmented label={t('create.where')} value={settings.audio} options={audioOptions} onChange={(v) => update('audio', v)} />
-          <Segmented label={t('create.songs')} value={settings.category} options={categoryOptions} onChange={(v) => update('category', v)} />
-          <Segmented
-            label={t('create.difficulty')}
-            value={settings.difficulty}
-            options={DIFFICULTIES.map((d) => ({ value: d, label: DIFFICULTY_LABEL[d] }))}
-            onChange={(v) => update('difficulty', v)}
-          />
-          <RoomArtistPicker value={settings.artistName} onChange={(a) => update('artistName', a)} />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-            <Segmented
-              label={t('create.rounds')}
-              value={settings.rounds}
-              options={ROOM_LIMITS.rounds.map((r) => ({ value: r, label: String(r) }))}
-              onChange={(v) => update('rounds', v)}
-            />
-            <ClipLengthPicker value={settings.clipSeconds} onChange={(v) => update('clipSeconds', v)} />
-          </div>
+          <RoomSettingsFields settings={settings} onChange={setSettings} />
           {createError && <ErrorText>{t(`errors.${createError}`)}</ErrorText>}
           <PrimaryButton type="submit" disabled={busy !== null}>
             {busy === 'create' ? t('create.creating') : t('create.submit')}

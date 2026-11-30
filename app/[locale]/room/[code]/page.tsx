@@ -1,7 +1,7 @@
 'use client';
 import React, { use, useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { BellRing, Check, Copy, Crown, Loader2, LogOut, Play, Volume2, WifiOff, X } from 'lucide-react';
+import { BellRing, Check, ChevronDown, Copy, Crown, Loader2, LogOut, Play, SlidersHorizontal, Volume2, WifiOff, X } from 'lucide-react';
 import { useRouter } from '../../../../i18n/navigation';
 import { PageHero } from '../../../../components/PageHero';
 import { GuessAutocomplete } from '../../../../components/GuessAutocomplete';
@@ -23,7 +23,8 @@ import { CORRECT_POP_MS, useCorrectFeed } from '../../../../hooks/useCorrectFeed
 import { CorrectToast } from '../../../../components/room/CorrectToast';
 import { CorrectBurst } from '../../../../components/room/CorrectBurst';
 import { playerColor, colorSlotOf } from '../../../../shared/roomColors';
-import { ROOM_LIMITS, type RoomPlayerView, type RoomView } from '../../../../shared/roomTypes';
+import { RoomSettingsFields } from '../../../../components/room/RoomSettingsFields';
+import { ROOM_LIMITS, type RoomPlayerView, type RoomSettings, type RoomView } from '../../../../shared/roomTypes';
 
 const secondsUntil = (target: number | undefined, now: number) =>
   target === undefined ? 0 : Math.max(0, Math.ceil((target - now) / 1000));
@@ -90,7 +91,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
       ) : view.phase === 'lobby' ? (
         <Lobby view={view} busy={room.busy} onStart={() => { void audio.unlock(); void room.start(); }} onLeave={leave} />
       ) : view.phase === 'finished' ? (
-        <Finished view={view} busy={room.busy} onStart={() => { void audio.unlock(); void room.start(); }} onLeave={leave} />
+        <Finished view={view} busy={room.busy} onStart={(next) => { void audio.unlock(); void room.start(next); }} onLeave={leave} />
       ) : (
         <Round view={view} now={now} room={room} audio={audio} playsHere={playsHere} onLeave={() => setConfirmLeave(true)} />
       )}
@@ -238,11 +239,22 @@ function PlayerList({ players, showRound, pops }: { players: RoomPlayerView[]; s
   );
 }
 
-function Lobby({ view, busy, onStart, onLeave }: { view: RoomView; busy: boolean; onStart: () => void; onLeave: () => void }) {
+/** "Everyone answers · 10 songs · 5s clips · Any artist · Apart" for a set of room settings. */
+function useSettingsSummary() {
+  const t = useTranslations('Room');
+  return (s: RoomSettings) =>
+    t('lobby.summary', {
+      mode: t(`mode.${s.mode}`),
+      rounds: s.rounds,
+      clip: s.clipSeconds,
+      artist: s.artistName ?? t('lobby.anyArtist'),
+      where: s.audio === 'host' ? t('create.audioHost') : t('create.audioEveryone'),
+    });
+}
+
+function CopyLinkButton() {
   const t = useTranslations('Room');
   const [copied, setCopied] = useState(false);
-  const active = view.players.filter((p) => !p.left);
-
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
@@ -250,6 +262,20 @@ function Lobby({ view, busy, onStart, onLeave }: { view: RoomView; busy: boolean
       window.setTimeout(() => setCopied(false), 2000);
     } catch {}
   };
+  return (
+    <SecondaryButton onClick={copyLink}>
+      <span className="flex items-center gap-2">
+        {copied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
+        <span aria-live="polite">{copied ? t('lobby.copied') : t('lobby.copyLink')}</span>
+      </span>
+    </SecondaryButton>
+  );
+}
+
+function Lobby({ view, busy, onStart, onLeave }: { view: RoomView; busy: boolean; onStart: () => void; onLeave: () => void }) {
+  const t = useTranslations('Room');
+  const summarize = useSettingsSummary();
+  const active = view.players.filter((p) => !p.left);
 
   return (
     <RoomCard className="flex flex-col gap-4">
@@ -257,21 +283,10 @@ function Lobby({ view, busy, onStart, onLeave }: { view: RoomView; busy: boolean
         <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--song-muted)' }}>{t('lobby.code')}</p>
         <p className="text-4xl font-black tracking-[0.3em] mt-1" style={{ color: 'var(--song-accent-text)' }}>{view.code}</p>
         <p className="text-xs mt-2" style={{ color: 'var(--song-muted)' }}>
-          {t('lobby.summary', {
-            mode: t(`mode.${view.settings.mode}`),
-            rounds: view.settings.rounds,
-            clip: view.settings.clipSeconds,
-            artist: view.settings.artistName ?? t('lobby.anyArtist'),
-            where: view.settings.audio === 'host' ? t('create.audioHost') : t('create.audioEveryone'),
-          })}
+          {summarize(view.settings)}
         </p>
         <div className="mt-3 flex justify-center">
-          <SecondaryButton onClick={copyLink}>
-            <span className="flex items-center gap-2">
-              {copied ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
-              <span aria-live="polite">{copied ? t('lobby.copied') : t('lobby.copyLink')}</span>
-            </span>
-          </SecondaryButton>
+          <CopyLinkButton />
         </div>
       </div>
       <div>
@@ -529,8 +544,23 @@ function BuzzerArea({ view, now, room, paused }: { view: RoomView; now: number; 
   );
 }
 
-function Finished({ view, busy, onStart, onLeave }: { view: RoomView; busy: boolean; onStart: () => void; onLeave: () => void }) {
+function Finished({
+  view,
+  busy,
+  onStart,
+  onLeave,
+}: {
+  view: RoomView;
+  busy: boolean;
+  /** `settings` is passed only when the host changed them for the next game. */
+  onStart: (settings?: RoomSettings) => void;
+  onLeave: () => void;
+}) {
   const t = useTranslations('Room');
+  const summarize = useSettingsSummary();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<RoomSettings>(view.settings);
+  const changed = JSON.stringify(draft) !== JSON.stringify(view.settings);
   const winner = view.players.find((p) => !p.left) ?? view.players[0];
   return (
     <RoomCard className="flex flex-col gap-4">
@@ -546,8 +576,45 @@ function Finished({ view, busy, onStart, onLeave }: { view: RoomView; busy: bool
         )}
       </div>
       <PlayerList players={view.players} />
+
+      {/* Friends can still join between games: the code and link stay here, they play from the next game. */}
+      <div className="rounded-xl border p-3 text-center" style={{ borderColor: 'var(--song-border)', backgroundColor: 'var(--song-surface-soft)' }}>
+        <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--song-muted)' }}>{t('lobby.code')}</p>
+        <p className="text-2xl font-black tracking-[0.3em] mt-0.5" style={{ color: 'var(--song-accent-text)' }}>{view.code}</p>
+        <p className="text-xs mt-1" style={{ color: 'var(--song-muted)' }}>{t('finished.inviteHint')}</p>
+        <div className="mt-2 flex justify-center">
+          <CopyLinkButton />
+        </div>
+      </div>
+
       {view.me.isHost ? (
-        <PrimaryButton onClick={onStart} disabled={busy}>{busy ? t('lobby.starting') : t('finished.playAgain')}</PrimaryButton>
+        <>
+          <div className="rounded-xl border" style={{ borderColor: 'var(--song-border)' }}>
+            <button
+              type="button"
+              onClick={() => setEditing((v) => !v)}
+              aria-expanded={editing}
+              className="w-full min-h-11 flex items-center gap-2 px-3 py-2 text-left rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--song-accent)]"
+              style={{ color: 'var(--song-text)' }}
+            >
+              <SlidersHorizontal className="w-4 h-4 shrink-0" style={{ color: 'var(--song-accent-text)' }} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold">{t('finished.settings')}</span>
+                <span className="block text-xs truncate" style={{ color: 'var(--song-muted)' }}>{summarize(draft)}</span>
+              </span>
+              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${editing ? 'rotate-180' : ''}`} aria-hidden="true" />
+            </button>
+            {editing && (
+              <div className="flex flex-col gap-4 border-t p-3" style={{ borderColor: 'var(--song-border)' }}>
+                <RoomSettingsFields settings={draft} onChange={setDraft} />
+                <p className="text-xs" style={{ color: 'var(--song-muted)' }}>{t('finished.settingsHint')}</p>
+              </div>
+            )}
+          </div>
+          <PrimaryButton onClick={() => onStart(changed ? draft : undefined)} disabled={busy}>
+            {busy ? t('lobby.starting') : t('finished.playAgain')}
+          </PrimaryButton>
+        </>
       ) : (
         <p className="text-center text-sm font-bold" role="status" style={{ color: 'var(--song-muted)' }}>{t('finished.waitRematch')}</p>
       )}
