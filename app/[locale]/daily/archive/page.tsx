@@ -5,6 +5,7 @@ import { CalendarDays, Check, Loader2, Play, RotateCcw, Share2 } from 'lucide-re
 import { useRouter } from '../../../../i18n/navigation';
 import { PageHero } from '../../../../components/PageHero';
 import { ChipRow } from '../../../../components/ChipRow';
+import { SetupDisclosure } from '../../../../components/SetupDisclosure';
 import { SpinningAlbumArt } from '../../../../components/SpinningAlbumArt';
 import { BackButton } from '../../../../components/BackButton';
 import { AudioPlayer } from '../../../../components/AudioPlayer';
@@ -148,36 +149,43 @@ export default function DailyArchivePage() {
       ) : (
         <>
           <RoomCard className="flex flex-col gap-3">
-            <ChipRow
-              label={t('songs')}
-              value={category}
-              options={CATEGORIES.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
-              onChange={setCategory}
-            />
-            <ChipRow
-              label={t('difficulty')}
-              value={difficulty}
-              options={DIFFICULTIES.map((d) => ({ value: d, label: difficultyName(d) }))}
-              onChange={setDifficulty}
-            />
-            <div>
-              <label htmlFor="archive-month" className="block text-[11px] font-black uppercase tracking-wider mb-1.5" style={{ color: 'var(--song-muted)' }}>
-                {t('month')}
-              </label>
-              <select
-                id="archive-month"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
-                className="w-full min-h-11 rounded-xl border px-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--song-accent)]"
-                style={{ backgroundColor: 'var(--song-surface-soft)', borderColor: 'var(--song-border)', color: 'var(--song-text)' }}
-              >
-                <option value={LATEST}>{t('monthLatest')}</option>
-                {/* Keep the chosen month listed even if this level has no days in it. */}
-                {(month !== LATEST && !months.includes(month) ? [month, ...months] : months).map((m) => (
-                  <option key={m} value={m}>{monthLabel(m, locale)}</option>
-                ))}
-              </select>
-            </div>
+            <SetupDisclosure
+              label={t('filters')}
+              summary={[difficultyName(difficulty), t(`categories.${category}`), month === LATEST ? t('monthLatestShort') : monthLabel(month, locale)].join(' · ')}
+            >
+              <div className="flex flex-col gap-3">
+                <ChipRow
+                  label={t('songs')}
+                  value={category}
+                  options={CATEGORIES.map((c) => ({ value: c, label: t(`categories.${c}`) }))}
+                  onChange={setCategory}
+                />
+                <ChipRow
+                  label={t('difficulty')}
+                  value={difficulty}
+                  options={DIFFICULTIES.map((d) => ({ value: d, label: difficultyName(d) }))}
+                  onChange={setDifficulty}
+                />
+                <div>
+                  <label htmlFor="archive-month" className="block text-[11px] font-black uppercase tracking-wider mb-1.5" style={{ color: 'var(--song-muted)' }}>
+                    {t('month')}
+                  </label>
+                  <select
+                    id="archive-month"
+                    value={month}
+                    onChange={(e) => setMonth(e.target.value)}
+                    className="w-full min-h-11 rounded-xl border px-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--song-accent)]"
+                    style={{ backgroundColor: 'var(--song-surface-soft)', borderColor: 'var(--song-border)', color: 'var(--song-text)' }}
+                  >
+                    <option value={LATEST}>{t('monthLatest')}</option>
+                    {/* Keep the chosen month listed even if this level has no days in it. */}
+                    {(month !== LATEST && !months.includes(month) ? [month, ...months] : months).map((m) => (
+                      <option key={m} value={m}>{monthLabel(m, locale)}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </SetupDisclosure>
             <p className="text-xs" style={{ color: 'var(--song-muted)' }}>{t('practiceNote')}</p>
           </RoomCard>
 

@@ -46,5 +46,7 @@
   "monthLatest": "Latest (60 days)",
   "dayCount": "{count, plural, one {# day} other {# days}}",
   "emptyMonth": "No past challenges for this level in that month.",
-  "notPlayed": "Not played yet"
+  "notPlayed": "Not played yet",
+  "filters": "Filters",
+  "monthLatestShort": "Latest"
 }
