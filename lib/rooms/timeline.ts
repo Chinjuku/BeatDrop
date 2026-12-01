@@ -15,6 +15,7 @@ import { roomAudioPath } from './auth';
 import {
   ROOM_LIMITS,
   type RoomPhase,
+  type RoomRecap,
   type RoomRevealSong,
   type RoomSettings,
   type RoomView,
@@ -342,6 +343,34 @@ function audioCueFor(room: RoomState, freezes: Freeze[], playAt: number, now: nu
 }
 
 /** The view one player is allowed to see. Never includes the answer before the reveal. */
+/**
+ * The songs of a finished game, for the results screen. Only rounds whose answer was shown
+ * count: when the game ended early (everyone else left) that is every round before the one
+ * that was running, plus that one only if it had already reached its reveal.
+ */
+export function buildRecap(room: RoomState, viewerId: string, now: number): RoomRecap | undefined {
+  if (room.status !== 'playing' || room.startedAt === undefined || room.rounds.length === 0) return undefined;
+  if (locate(room, now).phase !== 'finished') return undefined;
+
+  const at = room.endedAt !== undefined ? room.endedAt - 1 : now;
+  const pos = locate(room, at);
+  const lastRevealed =
+    pos.phase === 'finished' ? room.rounds.length - 1 : pos.phase === 'reveal' ? pos.roundIndex : pos.roundIndex - 1;
+
+  const songs = room.rounds.slice(0, lastRevealed + 1).map((round) => ({
+    song: round.reveal,
+    correct: room.players
+      .flatMap((p) => {
+        const a = round.answers[p.id];
+        return a?.correctAt !== undefined ? [{ playerId: p.id, name: p.name, points: a.points, at: a.correctAt }] : [];
+      })
+      .sort((a, b) => a.at - b.at)
+      .map(({ playerId, name, points }) => ({ playerId, name, points })),
+  }));
+  const me = room.players.find((p) => p.id === viewerId);
+  return { songs, viewerPlayed: Boolean(me && me.joinedAt <= room.startedAt) };
+}
+
 export function buildView(room: RoomState, viewerId: string, now: number): RoomView {
   const pos = locate(room, now);
   const round = room.status === 'playing' ? room.rounds[pos.roundIndex] : undefined;
@@ -421,6 +450,7 @@ export function buildView(room: RoomState, viewerId: string, now: number): RoomV
   }
 
   const mine = round?.answers[viewerId];
+  const recap = pos.phase === 'finished' ? buildRecap(room, viewerId, now) : undefined;
   return {
     code: room.code,
     version: room.version,
@@ -443,7 +473,10 @@ export function buildView(room: RoomState, viewerId: string, now: number): RoomV
       correct: mine?.correctAt !== undefined,
       points: mine?.points ?? 0,
     },
-    reveal: showResults && round ? round.reveal : undefined,
+    // Only the answer being revealed right now. A finished game points at its last round, which an
+    // early end never showed: the songs players saw are in `recap` instead.
+    reveal: pos.phase === 'reveal' && round ? round.reveal : undefined,
+    ...(recap && recap.songs.length > 0 ? { recap } : {}),
     ...(buzz ? { buzz } : {}),
     ...(pos.phase === 'finished' && room.endedAt !== undefined ? { endedEarly: true } : {}),
     ...(round && inRound ? { frozen } : {}),

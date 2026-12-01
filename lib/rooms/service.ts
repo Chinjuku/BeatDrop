@@ -108,7 +108,13 @@ function toRound(song: Song): RoomRound {
   return {
     songId: String(song.id),
     audioUrl: song.previewUrl,
-    reveal: { id: String(song.id), title: song.title, artistName: song.artistName, artworkUrl: song.artworkUrl },
+    reveal: {
+      id: String(song.id),
+      title: song.title,
+      artistName: song.artistName,
+      artworkUrl: song.artworkUrl,
+      ...(typeof song.trackViewUrl === 'string' && song.trackViewUrl.startsWith('https://') ? { trackViewUrl: song.trackViewUrl } : {}),
+    },
     answers: {},
   };
 }

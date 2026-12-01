@@ -8,6 +8,7 @@ import { ChipRow } from '../../../components/ChipRow';
 import { AudioPlayer } from '../../../components/AudioPlayer';
 import { GuessAutocomplete } from '../../../components/GuessAutocomplete';
 import { DailyFinishedCard, DailyResultDots } from '../../../components/daily/DailyResults';
+import { NextDailyCountdown } from '../../../components/daily/NextDailyCountdown';
 import { SpinningAlbumArt } from '../../../components/SpinningAlbumArt';
 import { SetupDisclosure, describeSetup } from '../../../components/SetupDisclosure';
 import {
@@ -296,6 +297,7 @@ const DailyChallengePage: React.FC = () => {
               seconds: Math.round(dailyTotalAnswerTimeMs / 1000),
             })}
             rows={dailyResults.map((result, i) => ({ song: dailyReveals[i] ?? null, result }))}
+            extra={<NextDailyCountdown />}
           >
             {/* Share Result Button (Wordle-style Emoji Scorecard) */}
             <button

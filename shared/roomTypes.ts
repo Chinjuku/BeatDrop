@@ -66,6 +66,24 @@ export interface RoomRevealSong {
   title: string;
   artistName: string;
   artworkUrl?: string;
+  /** Apple Music page of the track, when the catalog has one (https only). */
+  trackViewUrl?: string;
+}
+
+/** One song of a finished game and who got it, fastest first. */
+export interface RoomRecapEntry {
+  song: RoomRevealSong;
+  correct: { playerId: string; name: string; points: number }[];
+}
+
+/**
+ * The songs of a finished game. Only songs players were shown the answer to are included: a
+ * game cut short mid-round does not reveal the song they were still guessing.
+ */
+export interface RoomRecap {
+  songs: RoomRecapEntry[];
+  /** False for a player who joined after the game started: they did not play these songs. */
+  viewerPlayed: boolean;
 }
 
 export interface RoomPlayerView {
@@ -109,6 +127,8 @@ export interface RoomView {
     points: number;
   };
   reveal?: RoomRevealSong;
+  /** Only once the game is finished. */
+  recap?: RoomRecap;
   /** Buzzer mode only, while guessing. */
   buzz?: {
     holderId?: string;

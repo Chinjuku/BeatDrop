@@ -16,7 +16,10 @@
     "copied": "Result copied to clipboard!",
     "share": "Share scorecard",
     "viewRankings": "View rankings",
-    "practice": "Play practice mode"
+    "practice": "Play practice mode",
+    "nextInLabel": "Next challenge in",
+    "nextReady": "A new challenge is ready",
+    "playNext": "Play it"
   },
   "retry": "Retry",
   "retrying": "Retrying…",
