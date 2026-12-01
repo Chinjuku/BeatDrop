@@ -55,7 +55,10 @@ export function readSongHistory(): SongHistoryEntry[] {
 }
 
 /** One entry per song id: a replay moves it to the top and keeps the latest outcome. */
-export function recordSongResult(song: Song, outcome: 'correct' | 'failed'): void {
+/** The fields the history keeps; a full `Song` has them all, and so does a room recap entry. */
+export type HistorySong = Pick<Song, 'id' | 'title' | 'artistName' | 'albumName' | 'artworkUrl' | 'trackViewUrl'>;
+
+export function recordSongResult(song: HistorySong, outcome: 'correct' | 'failed'): void {
   const previous = readSongHistory();
   const old = previous.find((e) => e.id === song.id);
   const entry: SongHistoryEntry = {

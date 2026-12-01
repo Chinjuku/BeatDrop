@@ -117,7 +117,12 @@
     "settings": "Next game settings",
     "settingsHint": "Changes apply when you press Play again.",
     "tie": "{names} tie for first!",
-    "nobody": "Nobody scored"
+    "nobody": "Nobody scored",
+    "recap": "Songs from this game",
+    "recapCount": "{count, plural, one {# song} other {# songs}}",
+    "gotIt": "Got it: {names}",
+    "nobodyGotIt": "Nobody got it",
+    "songMissed": "Missed"
   },
   "mode": {
     "answer": "Everyone answers",

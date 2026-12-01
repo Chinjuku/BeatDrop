@@ -1,7 +1,7 @@
 'use client';
-import React, { use, useEffect, useState } from 'react';
+import React, { use, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { BellRing, Check, ChevronDown, Crown, Loader2, LogOut, Play, SlidersHorizontal, Volume2, WifiOff, X } from 'lucide-react';
+import { BellRing, Check, ChevronDown, Crown, Loader2, LogOut, Music2, Play, SlidersHorizontal, Volume2, WifiOff, X } from 'lucide-react';
 import { useRouter } from '../../../../i18n/navigation';
 import { PageHero } from '../../../../components/PageHero';
 import { GuessAutocomplete } from '../../../../components/GuessAutocomplete';
@@ -26,7 +26,9 @@ import { playerColor, colorSlotOf } from '../../../../shared/roomColors';
 import { RoomSettingsFields } from '../../../../components/room/RoomSettingsFields';
 import { SettingsChips, useSettingsSummary } from '../../../../components/room/RoomSettingsSummary';
 import { InviteButtons, RoomCodeDisplay } from '../../../../components/room/InviteControls';
-import { displayRank, getRoomResult } from '../../../../shared/roomResult';
+import { displayRank, getRoomResult, joinNames } from '../../../../shared/roomResult';
+import { DailySongList, type DailySongRow } from '../../../../components/daily/DailyResults';
+import { recordSongResult } from '../../../../lib/songHistory';
 import { ROOM_LIMITS, type RoomPlayerView, type RoomSettings, type RoomView } from '../../../../shared/roomTypes';
 
 const secondsUntil = (target: number | undefined, now: number) =>
@@ -540,31 +542,111 @@ function Finished({
   const locale = useLocale();
   const summarize = useSettingsSummary();
   const [editing, setEditing] = useState(false);
+  const [showSongs, setShowSongs] = useState(false);
   const [draft, setDraft] = useState<RoomSettings>(view.settings);
+  const recap = view.recap;
+
+  // What each song looked like for me and for the others (null = a late joiner did not play it).
+  const songRows: DailySongRow[] = (recap?.songs ?? []).map((entry) => {
+    const mine = entry.correct.find((c) => c.playerId === view.me.id);
+    const others = entry.correct.filter((c) => c.playerId !== view.me.id).map((c) => c.name);
+    const played = recap?.viewerPlayed ?? false;
+    return {
+      song: {
+        id: entry.song.id,
+        title: entry.song.title,
+        artistName: entry.song.artistName,
+        albumName: '',
+        artworkUrl: entry.song.artworkUrl ?? '',
+        ...(entry.song.trackViewUrl ? { trackViewUrl: entry.song.trackViewUrl } : {}),
+      },
+      result: !played ? 'pending' : mine ? 'correct' : 'wrong',
+      resultLabel: !played ? '' : mine ? undefined : t('finished.songMissed'),
+      points: !played ? undefined : mine?.points ?? 0,
+      note: others.length
+        ? t('finished.gotIt', { names: joinNames(locale, others) })
+        : entry.correct.length === 0
+          ? t('finished.nobodyGotIt')
+          : undefined,
+    };
+  });
+
+  // Keep the songs in this device's history once per finished game (only the player's own
+  // games, and only with preference storage allowed: recordSongResult does nothing otherwise).
+  const recordedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!recap || !recap.viewerPlayed || recap.songs.length === 0) return;
+    const key = `beatdrop:room-history:${view.code}:${view.version}`;
+    if (recordedRef.current === key) return;
+    recordedRef.current = key;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch {}
+    for (const entry of recap.songs) {
+      recordSongResult(
+        {
+          id: entry.song.id,
+          title: entry.song.title,
+          artistName: entry.song.artistName,
+          albumName: '',
+          artworkUrl: entry.song.artworkUrl ?? '',
+          ...(entry.song.trackViewUrl ? { trackViewUrl: entry.song.trackViewUrl } : {}),
+        },
+        entry.correct.some((c) => c.playerId === view.me.id) ? 'correct' : 'failed'
+      );
+    }
+    // The recap is fixed once the game is over, so the version identifies the game.
+  }, [view.code, view.version, view.me.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const changed = JSON.stringify(draft) !== JSON.stringify(view.settings);
   const result = getRoomResult(view.players);
-  const leaderNames = new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(result.leaders.map((p) => p.name));
+  const leaderNames = joinNames(locale, result.leaders.map((p) => p.name));
   return (
     <RoomCard className="flex flex-col gap-4">
       <div className="text-center">
         <p className="text-[11px] font-black uppercase tracking-wider" style={{ color: 'var(--song-muted)' }}>{t('finished.heading')}</p>
         {result.kind !== 'none' && (
-          <p className="text-2xl font-black mt-1 flex items-center justify-center gap-2" style={{ color: 'var(--song-text)' }}>
-            {result.kind !== 'nobody' && <Crown className="w-6 h-6 shrink-0" style={{ color: '#fbbf24' }} aria-hidden="true" />}
-            <span>
+          <div className="mt-1 flex flex-col items-center gap-1.5">
+            {result.kind !== 'nobody' && <Crown className="w-7 h-7" style={{ color: '#fbbf24' }} aria-hidden="true" />}
+            {/* text-balance evens the lines of a wrapped heading, so a long tie never ends on a lone word. */}
+            <p className="max-w-[18em] text-balance text-center text-2xl font-black leading-tight" style={{ color: 'var(--song-text)' }}>
               {result.kind === 'nobody'
                 ? t('finished.nobody')
                 : result.kind === 'tie'
                   ? t('finished.tie', { names: leaderNames })
                   : t('finished.winner', { name: leaderNames })}
-            </span>
-          </p>
+            </p>
+          </div>
         )}
         {view.endedEarly && (
           <p className="text-sm font-bold mt-2" style={{ color: 'var(--song-muted)' }}>{t('finished.endedEarly')}</p>
         )}
       </div>
       <PlayerList players={view.players} />
+
+      {songRows.length > 0 && (
+        <div className="rounded-xl border" style={{ borderColor: 'var(--song-border)' }}>
+          <button
+            type="button"
+            onClick={() => setShowSongs((v) => !v)}
+            aria-expanded={showSongs}
+            className="w-full min-h-11 flex items-center gap-2 px-3 py-2 text-left rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--song-accent)]"
+            style={{ color: 'var(--song-text)' }}
+          >
+            <Music2 className="w-4 h-4 shrink-0" style={{ color: 'var(--song-accent-text)' }} aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold">{t('finished.recap')}</span>
+              <span className="block text-xs" style={{ color: 'var(--song-muted)' }}>{t('finished.recapCount', { count: songRows.length })}</span>
+            </span>
+            <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${showSongs ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+          {showSongs && (
+            <div className="border-t p-2" style={{ borderColor: 'var(--song-border)' }}>
+              <DailySongList rows={songRows} heading={t('finished.recap')} showHeading={false} />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Friends can still join between games: the code and link stay here, they play from the next game. */}
       <div className="rounded-xl border p-3" style={{ borderColor: 'var(--song-border)', backgroundColor: 'var(--song-surface-soft)' }}>

@@ -28,3 +28,15 @@ export function displayRank(players: readonly RoomPlayerView[], player: RoomPlay
   if (!players.some((p) => p.score > 0)) return index + 1;
   return players.filter((p) => p.score > player.score).length + 1;
 }
+
+/**
+ * "A and B" / "A, B and C" for player names. Intl.ListFormat is right for English, but its Thai
+ * output glues the word "และ" to the names with no spaces, which is unreadable next to Latin names.
+ */
+export function joinNames(locale: string, names: readonly string[]): string {
+  if (locale === 'th') {
+    if (names.length < 3) return names.join(' และ ');
+    return `${names.slice(0, -1).join(', ')} และ ${names[names.length - 1]}`;
+  }
+  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(names);
+}
