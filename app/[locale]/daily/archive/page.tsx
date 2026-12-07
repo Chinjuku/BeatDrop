@@ -1,4 +1,5 @@
 'use client';
+import { Dropdown } from '../../../../components/Dropdown';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CalendarDays, Check, Loader2, Play, RotateCcw, Share2 } from 'lucide-react';
@@ -166,24 +167,19 @@ export default function DailyArchivePage() {
                   options={DIFFICULTIES.map((d) => ({ value: d, label: difficultyName(d) }))}
                   onChange={setDifficulty}
                 />
-                <div>
-                  <label htmlFor="archive-month" className="block text-[11px] font-black uppercase tracking-wider mb-1.5" style={{ color: 'var(--song-muted)' }}>
-                    {t('month')}
-                  </label>
-                  <select
-                    id="archive-month"
-                    value={month}
-                    onChange={(e) => setMonth(e.target.value)}
-                    className="w-full min-h-11 rounded-xl border px-3 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--song-accent)]"
-                    style={{ backgroundColor: 'var(--song-surface-soft)', borderColor: 'var(--song-border)', color: 'var(--song-text)' }}
-                  >
-                    <option value={LATEST}>{t('monthLatest')}</option>
-                    {/* Keep the chosen month listed even if this level has no days in it. */}
-                    {(month !== LATEST && !months.includes(month) ? [month, ...months] : months).map((m) => (
-                      <option key={m} value={m}>{monthLabel(m, locale)}</option>
-                    ))}
-                  </select>
-                </div>
+                <Dropdown
+                  label={t('month')}
+                  value={month}
+                  onChange={setMonth}
+                  options={[
+                    { value: LATEST, label: t('monthLatest') },
+                    // Keep the chosen month listed even if this level has no days in it.
+                    ...(month !== LATEST && !months.includes(month) ? [month, ...months] : months).map((m) => ({
+                      value: m,
+                      label: monthLabel(m, locale),
+                    })),
+                  ]}
+                />
               </div>
             </SetupDisclosure>
             <p className="text-xs" style={{ color: 'var(--song-muted)' }}>{t('practiceNote')}</p>
