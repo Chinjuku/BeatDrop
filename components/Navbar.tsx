@@ -110,15 +110,16 @@ export const Navbar: React.FC<NavbarProps> = ({
       );
     });
   const navigate = (path: string) => router.push(path);
-  const location = { pathname };
 
-  const isPlayActive = location.pathname === '/' || location.pathname === '/play';
-  const isDailyActive = location.pathname === '/daily' || location.pathname.startsWith('/daily/');
-  const isGuesserActive = location.pathname === '/guesser';
-  const isHistoryActive = location.pathname === '/history';
-  const isRoomActive = location.pathname === '/room' || location.pathname.startsWith('/room/');
-  const isCategoriesActive =
-    location.pathname === '/categories' || location.pathname === '/quizzes';
+  // A feature owns its whole subtree: /daily, /daily/archive, /room/ABC ... all light its tab.
+  const inSection = (...bases: string[]) =>
+    bases.some((base) => pathname === base || pathname.startsWith(`${base}/`));
+  const isPlayActive = pathname === '/' || inSection('/play');
+  const isDailyActive = inSection('/daily');
+  const isGuesserActive = inSection('/guesser');
+  const isHistoryActive = inSection('/history');
+  const isRoomActive = inSection('/room');
+  const isCategoriesActive = inSection('/categories', '/quizzes');
 
   const {
     themeId,
