@@ -13,7 +13,7 @@ import {
 import { signRoundToken, getBangkokDateKey } from '../token';
 import { roundAudioPath } from './audioToken';
 import { isDbLocal, isSupabaseConfigured, supabaseAdmin } from '../supabase';
-import { songPool } from './songPool';
+import { ensureCatalogLoaded, songPool } from './songPool';
 import { activeRounds } from './roundEngine';
 import { getAllArtists, normalizeText } from './artists';
 import { getDailyPlayerId, readDailyPlayerId } from './dailySession';
@@ -120,6 +120,17 @@ export async function resolveSongs(ids: string[]): Promise<Song[]> {
     for (const song of await supabaseAdmin.getSongsByIds(missing)) songPool.set(String(song.id), song);
   }
   return ids.map((id) => songPool.get(id)).filter((song): song is Song => Boolean(song));
+}
+
+/** Persist the day's sequence for one category/level (idempotent); used by the daily cron. */
+export async function ensureDailySongs(
+  dateKey: string,
+  category: CategoryType,
+  difficulty: DifficultyLevel
+): Promise<string[]> {
+  ensureCatalogLoaded();
+  const songs = await getDailySongs(dateKey, category, difficulty);
+  return songs.length === DAILY_ROUND_COUNT ? songs.map((song) => String(song.id)) : [];
 }
 
 async function getDailySongs(

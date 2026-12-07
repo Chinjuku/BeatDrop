@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import type { CategoryType } from '../../../../types';
+import type { CategoryType, DifficultyLevel } from '../../../../types';
+import { ensureDailySongs } from '../../../../lib/engine/dailyEngine';
 import { getBangkokDateKey } from '../../../../lib/token';
-import { isSupabaseConfigured, supabaseAdmin } from '../../../../lib/supabase';
+import { isSupabaseConfigured } from '../../../../lib/supabase';
 
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET || process.env.ADMIN_API_KEY;
@@ -31,12 +32,20 @@ export async function GET(req: Request) {
 
   try {
     const categories: CategoryType[] = ['all', 'thai', 'international'];
+    const difficulties: DifficultyLevel[] = ['easy', 'medium', 'hard', 'expert', 'impossible'];
+    const combos = categories.flatMap((category) => difficulties.map((difficulty) => ({ category, difficulty })));
+    // Independent and idempotent: run in parallel (function limit is 10s) and report each failure.
+    const settled = await Promise.allSettled(
+      combos.map(({ category, difficulty }) => ensureDailySongs(dateKey, category, difficulty))
+    );
     const generated: Record<string, string[]> = {};
-
-    for (const category of categories) {
-      const songs = await supabaseAdmin.getOrCreateDailyChallengeSongs(dateKey, category);
-      generated[category] = songs.map((s) => s.id);
-    }
+    const failed: string[] = [];
+    settled.forEach((result, i) => {
+      const key = `${combos[i].category}:${combos[i].difficulty}`;
+      if (result.status === 'fulfilled' && result.value.length > 0) generated[key] = result.value;
+      else failed.push(key);
+    });
+    if (failed.length === combos.length) throw new Error('all combinations failed');
 
     return NextResponse.json({
       code: 0,
@@ -45,6 +54,7 @@ export async function GET(req: Request) {
         dateKey,
         timezone: 'Asia/Bangkok (UTC+7)',
         generated,
+        failed,
       },
     });
   } catch (err) {

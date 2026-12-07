@@ -113,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const location = { pathname };
 
   const isPlayActive = location.pathname === '/' || location.pathname === '/play';
-  const isDailyActive = location.pathname === '/daily';
+  const isDailyActive = location.pathname === '/daily' || location.pathname.startsWith('/daily/');
   const isGuesserActive = location.pathname === '/guesser';
   const isHistoryActive = location.pathname === '/history';
   const isRoomActive = location.pathname === '/room' || location.pathname.startsWith('/room/');
